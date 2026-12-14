@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#ECEEEB" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#131716" media="(prefers-color-scheme: dark)">
+  <meta name="description" content="Pin notes to moments of a recording and transcribe it, on your own device.">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="AudioNote">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <title>AudioNote</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231D2321'/%3E%3Cpath d='M8 13v6M12 9v14M16 14v4M20 11v10M24 15v2' stroke='%23F8F9F7' stroke-width='2' stroke-linecap='round'/%3E%3Ccircle cx='20' cy='7' r='2.4' fill='%23D2695A'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=Schibsted+Grotesk:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="css/app.css">
+  <script>
+    // Apply the saved theme before first paint to avoid a flash.
+    (function () {
+      var t = null;
+      try { t = JSON.parse(localStorage.getItem('audionote.theme')); } catch (e) {}
+      if (!t) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      document.documentElement.dataset.theme = t;
+    })();
+  </script>
+</head>
+<body>
+<div class="app">
+
+  <!-- Sidebar: library of recordings -->
+  <aside class="sidebar">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8"/><path d="M8 13v6M12 9v14M16 14v4M20 11v10M24 15v2"/><circle cx="20" cy="7" r="2.4"/></svg>
+      <span>AudioNote</span>
+    </div>
+
+    <button class="btn btn-primary btn-block" id="importBtn" type="button">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg>
+      Add audio
+    </button>
+    <input type="file" id="fileInput" accept="audio/*,video/*,.m4a,.opus,.flac" multiple hidden>
+
+    <nav class="side-nav">
+      <button class="nav-item" id="allNotesNav" type="button">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 5h12M4 10h12M4 15h8"/></svg>
+        <span>All notes</span>
+        <span class="nav-count" id="allNotesCount"></span>
+      </button>
+    </nav>
+
+    <div class="side-heading-row">
+      <h2 class="side-heading">Recordings</h2>
+      <button class="icon-btn small" id="newFolderBtn" type="button" title="New folder" aria-label="New folder">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6.5V15a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8a1 1 0 0 0-1-1h-6L8.5 5H4a1 1 0 0 0-1 1.5z"/><path d="M10 9v5M7.5 11.5h5"/></svg>
+      </button>
+    </div>
+    <ul class="library" id="library"></ul>
+
+    <div class="side-tools">
+      <button class="btn btn-ghost btn-small" id="installBtn" type="button" hidden>
+        <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="5" y="2.5" width="10" height="15" rx="2"/><path d="M10 6v6M7.5 9.5 10 12l2.5-2.5"/></svg>
+        Install app
+      </button>
+      <button class="btn btn-ghost btn-small" id="backupBtn" type="button" title="Save every recording, note and transcript to one file">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v10M6 9l4 4 4-4M4 16h12"/></svg>
+        Export backup
+      </button>
+      <button class="btn btn-ghost btn-small" id="restoreBtn" type="button" title="Add recordings and notes from a backup file">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 16V6M6 10l4-4 4 4M4 3h12"/></svg>
+        Import backup
+      </button>
+      <input type="file" id="restoreInput" accept=".audionote,application/octet-stream" hidden>
+    </div>
+
+    <div class="side-foot">
+      <button class="icon-btn" id="themeBtn" type="button" title="Switch light or dark theme" aria-label="Switch theme">
+        <svg class="i-sun" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="3.2"/><path d="M10 2.5v1.8M10 15.7v1.8M2.5 10h1.8M15.7 10h1.8M4.7 4.7l1.3 1.3M14 14l1.3 1.3M4.7 15.3 6 14M14 6l1.3-1.3"/></svg>
+        <svg class="i-moon" viewBox="0 0 20 20" aria-hidden="true"><path d="M15.5 12.4A6 6 0 0 1 7.6 4.5a6 6 0 1 0 7.9 7.9Z"/></svg>
+      </button>
+      <button class="icon-btn" id="shortcutsBtn" type="button" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="5" width="15" height="10" rx="2"/><path d="M5.5 8h1M9.5 8h1M13.5 8h1M6.5 12h7"/></svg>
+      </button>
+      <span class="storage-note" id="storageNote">Saved in this browser</span>
+    </div>
+  </aside>
+
+  <main class="main" id="main">
+
+    <!-- Nothing loaded yet -->
+    <section class="view empty-view" id="emptyView" hidden>
+      <div class="empty-inner">
+        <svg class="empty-art" viewBox="0 0 240 64" aria-hidden="true"></svg>
+        <h1>Add a recording to start taking notes.</h1>
+        <p>Drop an audio file anywhere in this window, or choose one from your computer. Your recordings and notes stay on this computer.</p>
+        <button class="btn btn-primary" id="emptyImportBtn" type="button">Choose audio file</button>
+        <dl class="empty-keys">
+          <div><dt><kbd>Space</kbd></dt><dd>Play or pause</dd></div>
+          <div><dt><kbd>N</kbd></dt><dd>Pin a note at the playhead</dd></div>
+          <div><dt>Drag</dt><dd>Select a range on the waveform</dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <!-- One recording -->
+    <section class="view audio-view" id="audioView" hidden>
+      <header class="audio-head">
+        <button class="m-back" type="button" data-back aria-label="Back to recordings">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4.5 7 10l5.5 5.5"/></svg>
+        </button>
+        <div class="audio-title-wrap">
+          <h1 class="audio-title" id="audioTitle" contenteditable="true" spellcheck="false" title="Click to rename"></h1>
+          <div class="head-sub">
+            <label class="folder-pick" title="Move to a folder">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6.5V15a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8a1 1 0 0 0-1-1h-6L8.5 5H4a1 1 0 0 0-1 1.5z"/></svg>
+              <span class="visually-hidden">Folder</span>
+              <select id="folderSel"></select>
+            </label>
+            <p class="meta" id="audioMeta"></p>
+          </div>
+        </div>
+        <div class="head-actions">
+          <button class="btn btn-ghost" id="exportNotesBtn" type="button">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v10M6 9l4 4 4-4M4 16h12"/></svg>
+            Export notes
+          </button>
+          <button class="icon-btn" id="deleteAudioBtn" type="button" title="Delete recording" aria-label="Delete recording">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 6h12M8 6V4h4v2M6 6l.7 10h6.6L14 6"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <div class="deck">
+        <div class="wave-wrap" id="waveWrap">
+          <canvas class="wave" id="wave" aria-label="Waveform. Click to move the playhead, drag to select a range."></canvas>
+          <div class="hover-time" id="hoverTime" hidden></div>
+          <div class="wave-status" id="waveStatus" hidden></div>
+        </div>
+        <canvas class="overview" id="overview" aria-hidden="true"></canvas>
+
+        <div class="transport">
+          <div class="t-group">
+            <button class="icon-btn" id="backBtn" type="button" title="Back 5 seconds (←)" aria-label="Back 5 seconds">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 10a5.5 5.5 0 1 0 1.8-4.1"/><path d="M4 3v3.5h3.5"/></svg>
+            </button>
+            <button class="play-btn" id="playBtn" type="button" title="Play (Space)" aria-label="Play">
+              <svg class="i-play" viewBox="0 0 20 20" aria-hidden="true"><path d="M6.5 4.5v11l9-5.5z"/></svg>
+              <svg class="i-pause" viewBox="0 0 20 20" aria-hidden="true"><path d="M6.5 4.5v11M13.5 4.5v11"/></svg>
+            </button>
+            <button class="icon-btn" id="fwdBtn" type="button" title="Forward 5 seconds (→)" aria-label="Forward 5 seconds">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M15.5 10a5.5 5.5 0 1 1-1.8-4.1"/><path d="M16 3v3.5h-3.5"/></svg>
+            </button>
+            <div class="clock"><span id="curTime">0:00.0</span><span class="clock-total" id="durTime">0:00</span></div>
+          </div>
+
+          <div class="t-group t-selection" id="selBox" hidden>
+            <span class="sel-range" id="selRange"></span>
+            <button class="chip" id="loopBtn" type="button" aria-pressed="false" title="Loop the selection (L)">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 9V8a3 3 0 0 1 3-3h8l-2-2M16 11v1a3 3 0 0 1-3 3H5l2 2"/></svg>
+              Loop
+            </button>
+            <button class="icon-btn small" id="clearSelBtn" type="button" title="Clear selection (Esc)" aria-label="Clear selection">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5 5 15"/></svg>
+            </button>
+          </div>
+
+          <div class="t-group t-right">
+            <button class="chip" id="sentenceBtn" type="button" title="Save the sentence you just heard as a note (S)">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 4.5h13v8.5H9l-3.5 3v-3h-2z"/><path d="M6.5 7.8h7M6.5 10.3h4.5"/></svg>
+              <span>Save sentence</span>
+            </button>
+            <button class="chip" id="markBtn" type="button" title="Mark the start of a range at the playhead, then its end ([ and ])">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 4v12M15 4v12M5 10h10"/></svg>
+              <span id="markLabel">Mark range</span>
+            </button>
+            <label class="speed" title="Playback speed">
+              <span class="visually-hidden">Playback speed</span>
+              <select id="speedSel">
+                <option value="0.5">0.5×</option>
+                <option value="0.75">0.75×</option>
+                <option value="1" selected>1×</option>
+                <option value="1.25">1.25×</option>
+                <option value="1.5">1.5×</option>
+                <option value="2">2×</option>
+              </select>
+            </label>
+            <div class="zoom">
+              <button class="icon-btn" id="zoomOutBtn" type="button" title="Zoom out (−)" aria-label="Zoom out"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 10h10"/></svg></button>
+              <button class="icon-btn" id="zoomInBtn" type="button" title="Zoom in (+)" aria-label="Zoom in"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 10h10M10 5v10"/></svg></button>
+            </div>
+            <button class="btn btn-primary" id="pinBtn" type="button" title="Pin a note (N)">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 11v6"/><circle cx="10" cy="7" r="3.5"/></svg>
+              <span id="pinLabel">Pin note</span>
+              <kbd>N</kbd>
+            </button>
+          </div>
+        </div>
+
+        <!-- Note composer -->
+        <form class="composer" id="composer" hidden autocomplete="off">
+          <div class="c-row">
+            <div class="c-times">
+              <label class="tfield">
+                <span>From</span>
+                <input id="cStart" inputmode="decimal" aria-label="Start time">
+                <button class="tfield-now" type="button" data-now="start" title="Set to playhead">
+                  <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v14"/><path d="M7 3h6"/></svg>
+                </button>
+              </label>
+              <label class="tfield">
+                <span>To</span>
+                <input id="cEnd" inputmode="decimal" placeholder="Optional" aria-label="End time (optional)">
+                <button class="tfield-now" type="button" data-now="end" title="Set to playhead">
+                  <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v14"/><path d="M7 3h6"/></svg>
+                </button>
+              </label>
+              <span class="c-dur" id="cDur"></span>
+            </div>
+            <div class="swatches" id="cColors" role="radiogroup" aria-label="Note color"></div>
+          </div>
+          <textarea id="cText" rows="3" placeholder="Write your note"></textarea>
+          <div class="c-foot">
+            <label class="check"><input type="checkbox" id="cPause"> Pause while writing</label>
+            <span class="c-hint"><kbd>Ctrl</kbd> + <kbd>Enter</kbd> to save</span>
+            <span class="c-spacer"></span>
+            <button class="btn btn-ghost" id="cCancel" type="button">Cancel</button>
+            <button class="btn btn-primary" id="cSave" type="submit">Save note</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="tabs" role="tablist">
+        <button class="tab" role="tab" id="tabNotes" data-tab="notes" type="button">Notes <span class="tab-count" id="notesCount"></span></button>
+        <button class="tab" role="tab" id="tabTranscript" data-tab="transcript" type="button">Transcript</button>
+      </div>
+
+      <div class="panel" id="notesPanel" role="tabpanel" aria-labelledby="tabNotes">
+        <div class="panel-bar">
+          <div class="color-filter" id="colorFilter" aria-label="Show notes by color"></div>
+          <input class="search" type="search" id="noteSearch" placeholder="Search notes">
+        </div>
+        <ol class="note-list" id="noteList"></ol>
+        <div class="panel-empty" id="notesEmpty" hidden></div>
+      </div>
+
+      <div class="panel" id="transcriptPanel" role="tabpanel" aria-labelledby="tabTranscript" hidden></div>
+
+      <!-- Phone controls, pinned to the bottom of the screen -->
+      <div class="m-dock" id="mDock">
+        <button class="icon-btn" type="button" data-dock="back" aria-label="Back 5 seconds">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 10a5.5 5.5 0 1 0 1.8-4.1"/><path d="M4 3v3.5h3.5"/></svg>
+        </button>
+        <button class="play-btn" type="button" data-dock="play" aria-label="Play">
+          <svg class="i-play" viewBox="0 0 20 20" aria-hidden="true"><path d="M6.5 4.5v11l9-5.5z"/></svg>
+          <svg class="i-pause" viewBox="0 0 20 20" aria-hidden="true"><path d="M6.5 4.5v11M13.5 4.5v11"/></svg>
+        </button>
+        <button class="icon-btn" type="button" data-dock="fwd" aria-label="Forward 5 seconds">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M15.5 10a5.5 5.5 0 1 1-1.8-4.1"/><path d="M16 3v3.5h-3.5"/></svg>
+        </button>
+        <span class="dock-clock" id="dockTime">0:00</span>
+        <span class="dock-spacer"></span>
+        <button class="dock-tool" type="button" data-dock="mark" aria-pressed="false">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 4v12M15 4v12M5 10h10"/></svg>
+          <span class="dock-mark-label">Range</span>
+        </button>
+        <button class="dock-tool" type="button" data-dock="sentence">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 4.5h13v8.5H9l-3.5 3v-3h-2z"/><path d="M6.5 7.8h7M6.5 10.3h4.5"/></svg>
+          <span>Sentence</span>
+        </button>
+        <button class="dock-tool is-primary" type="button" data-dock="pin">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 11v6"/><circle cx="10" cy="7" r="3.5"/></svg>
+          <span>Pin</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Notes across every recording -->
+    <section class="view all-view" id="allView" hidden>
+      <header class="audio-head">
+        <button class="m-back" type="button" data-back aria-label="Back to recordings">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4.5 7 10l5.5 5.5"/></svg>
+        </button>
+        <div class="audio-title-wrap">
+          <h1 class="audio-title">All notes</h1>
+          <p class="meta" id="allMeta"></p>
+        </div>
+      </header>
+      <div class="panel-bar">
+        <label class="folder-pick" title="Show notes from one folder">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6.5V15a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8a1 1 0 0 0-1-1h-6L8.5 5H4a1 1 0 0 0-1 1.5z"/></svg>
+          <span class="visually-hidden">Folder</span>
+          <select id="allFolderSel"></select>
+        </label>
+        <div class="color-filter" id="allColorFilter" aria-label="Show notes by color"></div>
+        <input class="search" type="search" id="allSearch" placeholder="Search every note">
+      </div>
+      <div class="all-list" id="allList"></div>
+    </section>
+  </main>
+</div>
+
+<div class="menu" id="folderMenu" role="menu" hidden>
+  <button type="button" role="menuitem" data-act="rename">Rename folder</button>
+  <button type="button" role="menuitem" data-act="delete" class="danger">Delete folder</button>
+</div>
+
+<div class="drop-overlay" id="dropOverlay" hidden><p>Drop audio to add it to your recordings</p></div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden><span id="toastMsg"></span><button id="toastAction" type="button" hidden></button></div>
+
+<dialog class="dialog" id="shortcutsDialog">
+  <h2>Keyboard shortcuts</h2>
+  <dl class="keys">
+    <div><dt><kbd>Space</kbd></dt><dd>Play or pause</dd></div>
+    <div><dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Move 5 seconds (hold Shift for 1 second)</dd></div>
+    <div><dt><kbd>N</kbd></dt><dd>Pin a note at the playhead, or on the selected range</dd></div>
+    <div><dt><kbd>S</kbd></dt><dd>Save the sentence you just heard as a note (needs a transcript)</dd></div>
+    <div><dt><kbd>[</kbd> <kbd>]</kbd></dt><dd>Mark the start and end of a range while listening (or use Mark range)</dd></div>
+    <div><dt><kbd>L</kbd></dt><dd>Loop the selected range</dd></div>
+    <div><dt><kbd>Esc</kbd></dt><dd>Clear the selection or close the note</dd></div>
+    <div><dt><kbd>+</kbd> <kbd>−</kbd></dt><dd>Zoom the waveform (or scroll over it)</dd></div>
+    <div><dt><kbd>Ctrl</kbd> <kbd>Enter</kbd></dt><dd>Save the note you are writing</dd></div>
+  </dl>
+  <form method="dialog"><button class="btn btn-primary" type="submit">Done</button></form>
+</dialog>
+
+<audio id="audio" preload="auto"></audio>
+
+<script src="js/db.js"></script>
+<script src="js/waveform.js"></script>
+<script src="js/transcriber.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
